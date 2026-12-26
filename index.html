@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#DDD9D6">
+<meta name="description" content="Hang everything. Make it level.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Level Headed">
+<title>Level Headed</title>
+<meta property="og:title" content="Level Headed">
+<meta property="og:description" content="A balance puzzle. Hang everything. Make it level.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://atlspartan33.github.io/level-headed/">
+<meta property="og:image" content="https://atlspartan33.github.io/level-headed/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+<canvas id="c" tabindex="0" role="application" aria-label="Hanging mobile. Drag pieces onto hooks. With a keyboard: arrow keys choose a piece, Enter picks it up, arrows choose a hook, Enter hangs it, Escape puts it back, Shift and arrows slide a sliding bar."></canvas>
+
+<main id="home" class="screen">
+  <button class="ib gear" aria-label="Settings"></button>
+  <div class="foot">
+    <h1><span>Level</span> <span>Headed</span></h1>
+    <p>Hang everything. Make it level.</p>
+    <button id="play" class="go">Play</button>
+    <div class="row two"><button id="bDaily" class="alt">Daily<small id="dSub"></small></button><button id="bRush" class="alt">Rush<small id="rSub"></small></button></div>
+    <div class="row two quiet"><button id="levels">Levels</button><button id="bFin">Finishes</button></div>
+  </div>
+</main>
+
+<main id="map" class="screen page" hidden>
+  <header><button class="ib back" aria-label="Back to start"></button><h2>Levels</h2><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg><span id="total"></span></b></header>
+  <div id="rooms"></div>
+</main>
+
+<main id="daily" class="screen page" hidden>
+  <header><button class="ib back" aria-label="Back to start"></button><h2>Daily</h2><b id="dStreak"></b></header>
+  <div class="pad"><h1 id="dBig"></h1><p id="dNote"></p><div class="row"><button id="dPlay" class="go">Play today</button><button id="dShare" class="alt">Share</button></div><h3>Missed one?</h3><div id="week"></div></div>
+</main>
+
+<main id="finish" class="screen page" hidden>
+  <header><button class="ib back" aria-label="Back to start"></button><h2>Finishes</h2></header>
+  <div class="pad"><p id="fNote"></p><div id="fins"></div></div>
+</main>
+
+<main id="settings" class="screen page" hidden>
+  <header><button class="ib back" aria-label="Back to start"></button><h2>Settings</h2></header>
+  <div class="pad"><button class="opt" id="oMus" role="switch">Music<i></i></button><button class="opt" id="oSnd" role="switch">Sound effects<i></i></button><button class="opt" id="oVib" role="switch">Vibration<i></i></button><p>The cat is called Plumb. Tapping Plumb does nothing useful. Do it anyway.</p><button class="alt" id="wipe">Erase progress</button></div>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header><button class="ib back" aria-label="Leave this puzzle"></button><div><small id="num"></small><h2 id="name"></h2></div><button id="mute" class="ib" aria-label="Sound"></button></header>
+  <p id="tip"></p>
+  <nav id="tools"><button id="undo">Undo</button><button id="again">Start over</button><button id="hint">Hint</button></nav>
+  <section id="won" hidden><h2 id="wh">Level.</h2><p id="stars"></p><p id="note"></p><div class="row"><button id="next" class="go">Next</button><button id="replay" class="alt">Replay</button></div></section>
+</main>
+<p id="toast" role="status" hidden></p>
+<p id="say" class="vh" aria-live="polite"></p>
+<div id="turn">Turn your phone upright to play.</div>
+<script src="js/core.js"></script><script src="js/levels.js"></script><script src="js/audio.js"></script><script src="js/things.js"></script><script src="js/draw.js"></script><script src="js/main.js"></script>
+</body>
+</html>
