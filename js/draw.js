@@ -9,7 +9,7 @@ const ROOMS = [       // quiet plaster walls; red is kept for balloons and ribbo
   R('Weak hooks', 'music', '#3A332E', '#292320', ['Weak hooks snap. Check the tag.'], 1),
   R('Moving middle', 'sports', '#DFD5CF', '#CABDB5', ['Slide the bar to move its middle.']),
   R('Three bars', 'attic', '#D3D3DC', '#BCBCC9', ['Work from the bottom up.']),
-  R('Tied together', 'party', '#2D3743', '#1F2731', ['Tied pieces hang side by side.'], 1),
+  R('Tied together', 'party', '#2D3743', '#1F2731', ['Tied pieces go on neighboring hooks.'], 1),
   R('Everything', 'odd', '#D8DCCF', '#C1C7B4', []),
   R('Steady hands', 'last', '#33373B', '#24272A', [], 1)
 ];

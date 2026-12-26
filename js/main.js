@@ -59,7 +59,7 @@ function step(dt) {
   });
   S.tag.forEach((q, i) => S.tag[i] = Math.max(0, q - dt * 2)); S.off.forEach(o => { const k = Math.exp(-dt * 16); o[0] *= k; o[1] *= k; });
   bits = bits.filter(b => { b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; return (b.t -= dt) > 0; });
-  if (screen === 'game' && !S.won && !S.drag && !S.slide && (S.moves || S.slid) && S.place.every(p => p >= 0) && w.tor.every(t => t === 0)) { S.calmT = busy < (mode === 'rush' ? .4 : .12) ? S.calmT + dt : 0; S.waiting = (S.waiting || 0) + dt; if (S.calmT > (mode === 'rush' ? .03 : .12) || S.waiting > .8) win(); } else S.waiting = 0;
+  if (screen === 'game' && !S.won && !S.drag && !S.slide && (S.moves || S.slid) && S.place.every(p => p >= 0) && w.tor.every(t => t === 0)) { S.calmT = busy < (mode === 'rush' ? .4 : .12) ? S.calmT + dt : 0; S.waiting = (S.waiting || 0) + dt; if (S.calmT > (mode === 'rush' ? .03 : .12) || S.waiting > .6) win(); } else S.waiting = 0;
   if (S.won && S.spin < 1 && !calm && mode !== 'rush') { S.spin = Math.min(1, S.spin + dt / 4.2); const e = S.spin < .5 ? 2 * S.spin ** 2 : 1 - (-2 * S.spin + 2) ** 2 / 2; S.yaw = e * Math.PI * 4; }
   if (screen === 'home' && !calm) S.yaw = Math.sin(S.t * .25) * .5;
   if (rush && screen === 'game' && !S.won && !rush.over && rush.go && !turned.matches) { const b = Math.ceil(rush.left); rush.left -= dt; const c = Math.ceil(rush.left); if (c !== b) { clockText(); if (c <= 5 && c > 0) Snd.tick(); } if (rush.left <= 0) rushOver(); }
@@ -86,7 +86,7 @@ function render() {
     L.arms.forEach((A, a) => { const kids = L.arms.filter(k => k.parent === a).map(k => k.x), xs = A.hooks.concat(kids, A.slide || 0), l = P.at(a, Math.min(...xs)), r = P.at(a, Math.max(...xs)); line(g, l.x, l.y, r.x, r.y, sh || ink, rod); if (!sh && game && !S.won) for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x++) if (!A.hooks.includes(x) && !kids.includes(x)) { const q = P.at(a, x), n = S.th[a], k = Math.max(5, u * .13); line(g, q.x + Math.sin(n) * k, q.y - Math.cos(n) * k, q.x - Math.sin(n) * k, q.y + Math.cos(n) * k, ink, Math.max(2, u * .05)); } });   // a mark at every step, so distances can be counted
     if (!sh && game && !S.won) slots.forEach((s, i) => {
       if (Core.fixedAt(L, s)) return; const h = P.hook[i], free = !S.place.some((q, k) => q === i && !(S.drag && S.drag.k === k)), hot = S.drag && S.drag.hot === i || S.cur === i, open = S.drag?.moved || S.sel >= 0, no = hot && S.drag && tooBig(i, L.pieces[S.drag.k]);
-      if (!free && !hot) return; g.globalAlpha = far(i) && !hot ? .3 : 1; const r = Math.max(5.5, u * .15) * (hot && !no ? 2 : open ? 1.35 : 1); g.fillStyle = hot && !no ? ink : room.wall; g.strokeStyle = ink; g.lineWidth = Math.max(2.5, u * .06); if (s.cap) { g.lineCap = 'butt'; g.setLineDash([r * .5, r * .42]); } g.beginPath(); g.arc(h.x, h.y, r, 0, 7); g.fill(); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      if (!free && !hot) return; g.globalAlpha = far(i) && !hot ? .55 : 1; const r = Math.max(5.5, u * .15) * (hot && !no ? 2 : mate >= 0 && S.place[mate] >= 0 && !far(i) ? 1.8 : open ? 1.35 : 1); const reach = !hot && mate >= 0 && S.place[mate] >= 0 && !far(i); g.fillStyle = hot && !no ? ink : reach ? '#E3A33C' : room.wall; g.strokeStyle = ink; g.lineWidth = Math.max(2.5, u * .06); if (s.cap) { g.lineCap = 'butt'; g.setLineDash([r * .5, r * .42]); } g.beginPath(); g.arc(h.x, h.y, r, 0, 7); g.fill(); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     });
     if (!sh && game) { L.pieces.forEach((p, k) => { if (S.place[k] < 0) { const s = shelfSpot(k); S.pos[k] = { x: s.x + S.off[k][0], y: s.y + S.off[k][1], k: s.k }; } }); hung.forEach(h => { if (h.k != null) S.pos[h.k] = { ...h.c, k: u }; }); ropes(false); }
     for (const h of hung) drawPiece(g, h.c.x, h.c.y, u, h.p, room, { shadow: sh, rot: hang(P.hook[h.i], slots[h.i], h.p, h.i).rot, sx: Math.cos(armSpin(slots[h.i].a)), open: S.won, ring: !sh && S.sel === h.k && h.k != null, grow: S.drag && h.k != null && S.drag.k === h.k ? 1.1 : 1 });
@@ -133,7 +133,7 @@ function put(k, to, from) {
   }
   remember(); const other = to >= 0 ? S.place.indexOf(to) : -1, op = other >= 0 && { ...S.pos[other] }; S.place[k] = to; if (other >= 0) S.place[other] = old >= 0 && Core.holds(slots[old], L.pieces[other].w) ? old : -1;
   let slip = -1; if (Core.apart(L, slots, S.place, k)) slip = Core.partner(L, k); if (other >= 0 && slip !== other && Core.apart(L, slots, S.place, other)) S.place[other] = -1;
-  const sp = slip >= 0 && { ...S.pos[slip] }; if (slip >= 0) { S.place[slip] = -1; toast('Tied together. Hang them side by side.'); }
+  const sp = slip >= 0 && { ...S.pos[slip] }; if (slip >= 0) { S.place[slip] = -1; toast('Tied together. Use the next hook along.'); }
   settleFrom(k, from || S.pos[k]); if (op) settleFrom(other, op); if (sp && slip !== other) settleFrom(slip, sp);
   if (to >= 0) { S.moves++; Snd.hang(p.sealed ? 3 : p.w); S.sw[to][1] += 1.2; buzz(8 + (p.sealed ? 3 : Math.abs(p.w)) * 3); } else Snd.miss();
   S.sel = S.cur = -1; tools(); report();
@@ -142,7 +142,7 @@ function setMid(a, m, past) { if (m === past) return; S.hist.push({ place: S.pla
 function settleFrom(k, from) { if (!from) return; const i = S.place[k], t = i >= 0 ? hang(pose().hook[i], slots[i], L.pieces[k], i) : shelfSpot(k); S.off[k] = [from.x - t.x, from.y - t.y]; }
 function tools() { $('#undo').disabled = !S.hist.length || S.won; $('#again').disabled = S.place.every(p => p < 0) && !S.slid || S.won; $('#hint').disabled = S.won; if (mode !== 'rush') $('#hint').innerHTML = `Hint<small>${(S.hints + 1) * 2 > L.pieces.length ? '1 star' : '2 stars'} max</small>`; }
 function near(x, y, r = 0, max = Math.max(44, u * 1.05), p = null) {     // any part of the piece near a hook counts, so aiming high or low both work
-  const h = pose().hook; let b = -1, d = max; slots.forEach((s, i) => { if (Core.fixedAt(L, s)) return; const up = p && p.w < 0 && !p.sealed, rest = h[i].y + (up ? -1 : 1) * ((up ? .6 : Core.string(s.x)) * u + r), q = Math.min(Math.hypot(h[i].x - x, Math.max(0, Math.abs(h[i].y - y) - r)), p ? Math.hypot(h[i].x - x, rest - y) + u * .3 : 1e9) + Math.abs(h[i].x - x) * .01; if (q < d) { d = q; b = i; } }); return b; }
+  const h = pose().hook; let b = -1, d = max; slots.forEach((s, i) => { if (Core.fixedAt(L, s)) return; const up = p && p.w < 0 && !p.sealed, rest = h[i].y + (up ? -1 : 1) * ((up ? .6 : Core.string(s.x)) * u + r), q = Math.min(Math.hypot(h[i].x - x, Math.max(0, Math.abs(h[i].y - y) - r)), p ? Math.hypot(h[i].x - x, rest - y) + u * .1 : 1e9) + Math.abs(h[i].x - x) * .01; if (q < d) { d = q; b = i; } }); return b; }
 function grab(x, y) { let b = -1, d = 1e9; S.pos.forEach((p, k) => { const q = Math.hypot(p.x - x, p.y - y), r = Math.max(28, Core.pieceR(L.pieces[k]) * p.k + 8); if (q < r && q < d) { d = q; b = k; } }); return b; }
 function grabBar(x, y) { const P = pose(); return L.arms.findIndex((A, a) => { if (!A.slide) return false; const xs = A.hooks.concat(L.arms.filter(k => k.parent === a).map(k => k.x)), l = P.at(a, Math.min(...xs)), r = P.at(a, Math.max(...xs)), t = Math.max(0, Math.min(1, (x - l.x) / (r.x - l.x))); return x > l.x - 20 && x < r.x + 20 && Math.abs(y - (l.y + (r.y - l.y) * t)) < 26; }); }   // the whole bar can be dragged, not only its middle
 function grabMid(x, y) { const P = pose().piv, h = Math.max(u < 32 ? 20 : 25, u * .66); return L.arms.findIndex((A, a) => { if (!A.slide) return false; const t = S.th[a], dx = x - P[a].x, dy = y - P[a].y, p = dx * Math.cos(t) + dy * Math.sin(t), q = dy * Math.cos(t) - dx * Math.sin(t); return Math.abs(p) < Math.max(48, u * .95) && q > -h * 1.4 && q < Math.max(24, u * .45); }); }   // covers the block and the arrows above it
@@ -153,7 +153,7 @@ cv.addEventListener('pointerdown', e => {
   if (Math.abs(x - cat.x) < cat.s * .5 && y < cat.y && y > cat.y - cat.s * 1.15 && grab(x, y) < 0 && !S.drag) { feel('happy', 1.4); Snd.purr(); buzz(30); return; }
   if (S.won || S.drag || S.slide || rush?.over) return; const cap = () => { try { cv.setPointerCapture(e.pointerId); } catch { } };
   if (S.sel >= 0 && !onArrow(x, y)) { const h = near(x, y, 0, 40); if (h >= 0 && grab(x, y) < 0) { put(S.sel, h); return; } }   // a chosen piece goes on the hook you tap, even beside a sliding middle
-  let m = grabMid(x, y); if (m < 0 && S.sel < 0 && grab(x, y) < 0) m = grabBar(x, y); if (m >= 0) { cap(); S.sel = -1; S.slide = { id: e.pointerId, a: m, sx: x, from: S.mid[m], v0: S.mv[m], moved: false, side: grabMid(x, y) < 0 ? 0 : (x - pose().piv[m].x) * Math.cos(S.th[m]) + (y - pose().piv[m].y) * Math.sin(S.th[m]) < 0 ? -1 : 1 }; return; }
+  let m = grabMid(x, y); if (m < 0 && S.sel < 0 && grab(x, y) < 0) m = grabBar(x, y); if (m >= 0) { cap(); if (!onArrow(x, y)) S.sel = -1; S.slide = { id: e.pointerId, a: m, sx: x, from: S.mid[m], v0: S.mv[m], moved: false, side: grabMid(x, y) < 0 ? 0 : (x - pose().piv[m].x) * Math.cos(S.th[m]) + (y - pose().piv[m].y) * Math.sin(S.th[m]) < 0 ? -1 : 1 }; return; }
   const k = grab(x, y); if (S.sel >= 0 && k !== S.sel) { const h = near(x, y, 0, 40); if (h >= 0) { put(S.sel, h); return; } if (k < 0) { if (y > shelfY && S.place[S.sel] >= 0) put(S.sel, -1); else S.sel = -1; return; } }
   if (k < 0) return; cap();
   S.drag = { id: e.pointerId, k, sx: x, sy: y, x: S.pos[k].x, y: S.pos[k].y, ox: S.pos[k].x - x, oy: S.pos[k].y - y, touch: e.pointerType === 'touch', moved: false, hot: -1 };
@@ -201,13 +201,13 @@ function win() {
   }
   const was = total(), before = finished(), end = idx === LEVELS.length - 1; save.best[idx] = Math.max(save.best[idx] || 0, n); store(); const f = FIN.findIndex(q => q[1] > was && q[1] <= total()), roomDone = LEVELS.slice(idx - idx % PER, idx - idx % PER + PER).every((_, j) => save.best[idx - idx % PER + j]);
   if (n === 3) burst(p.x, p.y, 26, ['#D6E04B', room.ink, '#fff', '#D3222B'], 330);
-  if (finished() && !before) { finale(); return; }
+  if (finished() && !before) { finale(n); return; }
   panel('Level.', starRow(n), f > 0 ? `New finish: ${FIN[f][0]}. Find it under Finishes.` : end ? 'That was the last one. Steady hands.' : roomDone && idx % PER === PER - 1 ? `Room finished. Next up: ${ROOMS[Math.floor(idx / PER) + 1].name}.` : how, end ? 'All levels' : 'Next', 'Replay');
 }
-function finale() {                               // every level solved: a proper send-off
+function finale(n) {                               // every level solved: a proper send-off
   feel('happy', 12); for (let i = 0; i < 9; i++) setTimeout(() => { if (screen !== 'game') return; burst(W * (.12 + .76 * ((i * 5) % 9) / 8), H * (.16 + .05 * (i % 4)), 30, ['#D6E04B', '#E3A33C', '#D3222B', '#fff', room.ink], 380); Snd.quick(i); buzz(20); }, 300 + i * 260); setTimeout(() => { if (screen === 'game') Snd.win(); }, 2700);
   const t = total(), left = LEVELS.length * 3 - t; end120 = true;
-  panel('All level.', starRow(3), `You finished all ${LEVELS.length} levels with ${t} stars. ${left ? `${left} more to find, and a` : 'That is every star. A'} new puzzle is waiting every day.`, 'Play today', 'All levels');
+  panel('All level.', starRow(n), `You finished all ${LEVELS.length} levels with ${t} stars. ${left ? `${left} more to find, and a` : 'That is every star. A'} new puzzle is waiting every day.`, 'Play today', 'All levels');
 }
 let end120 = false;
 // ---- rush
