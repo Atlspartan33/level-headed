@@ -4,12 +4,12 @@ const R = (name, set, wall, floor, tip, dark) => ({ name, set, wall, floor, tip,
 const ROOMS = [       // quiet plaster walls; red is kept for balloons and ribbon, yellow-green for the spirit level
   R('One bar', 'gym', '#DDD9D6', '#C8C2BE', ['Hang everything. Make it level.', 'Farther out pulls harder.']),
   R('Two bars', 'kitchen', '#D0D8DD', '#B7C2C9', ['Every bar has to be level.']),
-  R('Gifts', 'luggage', '#DDD8CA', '#C7C0AE', ['Gifts hide their weight. Hang one and see.']),
+  R('Gifts', 'luggage', '#DDD8CA', '#C7C0AE', ['Gifts hide their weight. Test it against a number you know.']),
   R('Balloons', 'workshop', '#D0DAD2', '#B6C4B9', ['Balloons pull up.']),
   R('Weak hooks', 'music', '#3A332E', '#292320', ['Weak hooks snap. Check the tag.'], 1),
   R('Moving middle', 'sports', '#DFD5CF', '#CABDB5', ['Slide the bar to move its middle.']),
   R('Three bars', 'attic', '#D3D3DC', '#BCBCC9', ['Work from the bottom up.']),
-  R('Mixed company', 'party', '#2D3743', '#1F2731', [], 1),
+  R('Tied together', 'party', '#2D3743', '#1F2731', ['Tied pieces hang side by side.'], 1),
   R('Everything', 'odd', '#D8DCCF', '#C1C7B4', []),
   R('Steady hands', 'last', '#33373B', '#24272A', [], 1)
 ];
@@ -50,6 +50,10 @@ function gift(g, r, u, sh, label, light) {
   g.fillStyle = sh || BONE; g.beginPath(); g.roundRect(-r * .84, -r * .3, r * 1.68, r * 1.3, r * .1); g.fill(); if (!sh) { g.strokeStyle = INK; g.lineWidth = edge; g.stroke(); }
   g.beginPath(); g.roundRect(-r * .96, -r * .56, r * 1.92, r * .36, r * .08); g.fillStyle = red; g.fill(); if (sh) return; if (!light) g.strokeStyle = '#fff'; g.stroke();
   label('?', 0, r * .42, r * .82, INK);
+}
+function rope(g, a, b, u, knots) {                // sags between two tied pieces, behind them so no number is hidden; the knots go on top
+  const d = Math.hypot(a.x - b.x, a.y - b.y), sag = Math.max(u * .12, u * .75 - d * .28), w = Math.max(3.5, u * .1);
+  for (const [c, k] of [[INK, w + 3], ['#E3A33C', w]]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = k; g.lineCap = 'round'; if (!knots) { g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo((a.x + b.x) / 2, Math.max(a.y, b.y) + sag, b.x, b.y); g.stroke(); } else for (const q of [a, b]) { g.beginPath(); g.arc(q.x, q.y, k * .95, 0, 7); g.fill(); } }
 }
 function line(g, x1, y1, x2, y2, c, w) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
 // The pivot is a real spirit level: a solid block with a coloured vial, so it never reads as one more hook.

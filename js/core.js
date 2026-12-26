@@ -1,5 +1,5 @@
 // Rules shared by the game, the level maker and the tests. Everything is whole numbers.
-// Level: {name, arms:[{hooks:[x..], drop, parent?, x?, caps?:{x:most}, slide?:[p..]}], fixed:[{a,x,w}], pieces:[{w,sealed?}]}
+// Level: {name, arms:[{hooks:[x..], drop, parent?, x?, caps?:{x:most}, slide?:[p..]}], fixed:[{a,x,w}], pieces:[{w,sealed?,tie?}]}   two pieces with the same tie number are roped together
 // A parent bar always comes before its children. Negative w is a balloon. caps: the most a weak hook can hold.
 // slide: places the middle of that bar can sit. mid[a] is where it sits now.
 (function (root) {
@@ -7,6 +7,11 @@
   const slotsOf = L => L.arms.flatMap((A, a) => A.hooks.map(x => ({ a, x, cap: A.caps && A.caps[x] || 0 })));
   const fixedAt = (L, s) => (L.fixed || []).find(f => f.a === s.a && f.x === s.x);
   const holds = (s, w) => !s.cap || w <= s.cap;
+  const beside = (L, s, t) => {                   // next to each other on one bar, with no other hook or bar between them
+    if (s.a !== t.a || s.x === t.x) return false; const lo = Math.min(s.x, t.x), hi = Math.max(s.x, t.x);
+    return !L.arms[s.a].hooks.concat(L.arms.filter(k => k.parent === s.a).map(k => k.x)).some(x => x > lo && x < hi); };
+  const partner = (L, k) => L.pieces[k].tie ? L.pieces.findIndex((p, i) => i !== k && p.tie === L.pieces[k].tie) : -1;
+  const apart = (L, slots, place, k) => { const j = partner(L, k); return j >= 0 && place[k] >= 0 && place[j] >= 0 && !beside(L, slots[place[k]], slots[place[j]]); };
   const mid0 = L => L.arms.map(A => A.slide ? A.start || 0 : 0);
   function weigh(L, slots, place, mid) {
     const n = L.arms.length, tot = new Array(n).fill(0), tor = new Array(n).fill(0);
@@ -19,13 +24,14 @@
     return { tot, tor };
   }
   const tilt = (tor, tot) => tor ? Math.sign(tor) * (LEAN + (MAX - LEAN) * Math.tanh((Math.abs(tor) - 1) / (1.6 + .35 * Math.abs(tot)))) : 0;
-  const solved = (L, slots, place, mid) => place.every(p => p >= 0) && weigh(L, slots, place, mid).tor.every(t => t === 0);
-  const same = (p, q) => p.w === q.w && !p.sealed === !q.sealed;
+  const solved = (L, slots, place, mid) => place.every((p, k) => p >= 0 && !apart(L, slots, place, k)) && weigh(L, slots, place, mid).tor.every(t => t === 0);
+  const same = (p, q) => p.w === q.w && !p.sealed === !q.sealed && p.tie === q.tie;
   function solve(L, cap = Infinity) {             // every way to hang everything; returns [{place, mid}] and how many arrangements there are
     const slots = slotsOf(L), n = L.pieces.length, m = L.arms.length, free = slots.map((s, i) => i).filter(i => !fixedAt(L, slots[i]));
     const T = new Int32Array(m), Q = new Int32Array(m), t2 = new Int32Array(m), q2 = new Int32Array(m), used = new Uint8Array(slots.length), place = new Array(n).fill(-1), out = []; let space = 0;
     for (const f of L.fixed || []) { T[f.a] += f.w; Q[f.a] += f.w * f.x; }
     const twin = L.pieces.map((p, i) => { for (let j = i - 1; j >= 0; j--) if (same(p, L.pieces[j])) return j; return -1; });
+    const mate = L.pieces.map((_, i) => { const j = partner(L, i); return j < i ? j : -1; });
     const slides = L.arms.reduce((k, A) => k * (A.slide ? A.slide.length : 1), 1);
     (function go(i) {
       if (out.length >= cap) return;
@@ -37,7 +43,7 @@
         out.push({ place: place.slice(), mid }); return;
       }
       const w = L.pieces[i].w, lo = twin[i] < 0 ? -1 : place[twin[i]];
-      for (const s of free) if (!used[s] && s > lo && holds(slots[s], w)) { const S = slots[s]; used[s] = 1; place[i] = s; T[S.a] += w; Q[S.a] += w * S.x; go(i + 1); T[S.a] -= w; Q[S.a] -= w * S.x; used[s] = 0; }
+      for (const s of free) if (!used[s] && s > lo && holds(slots[s], w) && (mate[i] < 0 || beside(L, slots[s], slots[place[mate[i]]]))) { const S = slots[s]; used[s] = 1; place[i] = s; T[S.a] += w; Q[S.a] += w * S.x; go(i + 1); T[S.a] -= w; Q[S.a] -= w * S.x; used[s] = 0; }
       place[i] = -1;
     })(0);
     return { solutions: out, space: space * slides };
@@ -70,6 +76,6 @@
   }
   const par = L => L.pieces.length + 2 * L.pieces.filter(p => p.sealed).length;
   const stars = (L, moves, hints) => hints ? (hints * 2 > L.pieces.length ? 1 : 2) : moves <= par(L) ? 3 : 2;   // solving it yourself always beats leaning on hints
-  const Core = { MAX, LEAN, slotsOf, fixedAt, holds, mid0, weigh, tilt, solved, solve, radius, pieceR, string, rest, overlaps, bounds, par, stars };
+  const Core = { MAX, LEAN, slotsOf, fixedAt, holds, beside, partner, apart, mid0, weigh, tilt, solved, solve, radius, pieceR, string, rest, overlaps, bounds, par, stars };
   if (typeof module !== 'undefined') module.exports = Core; else root.Core = Core;
 })(this);
